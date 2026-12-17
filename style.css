@@ -65,7 +65,7 @@ code {
 }
 
 blockquote {
-  margin: 2rem 0;
+  margin: 2rem auto;
   padding-left: 1.25rem;
   border-left: 4px solid var(--storm);
   font-size: 1.375rem;
