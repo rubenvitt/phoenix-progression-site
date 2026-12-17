@@ -293,23 +293,26 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; width: 3
 
 /* Day flow */
 .flow { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+/* number sits absolutely: the li holds loose text, so a grid would split it into cells */
 .flow li {
   counter-increment: step;
-  display: grid;
-  grid-template-columns: 3rem 1fr;
-  gap: 1rem;
-  padding: 1.25rem 0;
+  position: relative;
+  padding: 1.25rem 0 1.25rem 4rem;
   border-top: 1px solid var(--line);
 }
 .flow li:first-child { border-top: 0; padding-top: 0; }
 .flow li::before {
   content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 1.25rem;
   font-size: 2.25rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
   color: var(--storm);
 }
+.flow li:first-child::before { top: 0; }
 .flow strong { font-weight: 700; }
 
 /* Footer */
