@@ -28,11 +28,15 @@ def text(x, yy, s, cls, anchor="middle"):
     return f'<text x="{x:.1f}" y="{yy}" class="{cls}" text-anchor="{anchor}">{s}</text>'
 
 
+ROW_PARTS = [[] for _ in ROWS]
+FUNNELS = []
+
+
 def zoom(row, a, b):
-    """Funnel from segment [a, b] of a row to the full width of the next row."""
+    """Funnel from segment [a, b] of a row to the full width of the next row; returns the focus frame."""
     top, bot = y(row) + H, y(row + 1)
-    return (f'<polygon points="{a:.1f},{top} {b:.1f},{top} {X1},{bot} {X0},{bot}" class="funnel"/>'
-            + rect(a, y(row), b - a, H, "focus"))
+    FUNNELS.append(f'<polygon points="{a:.1f},{top} {b:.1f},{top} {X1},{bot} {X0},{bot}" class="funnel"/>')
+    return rect(a, y(row), b - a, H, "focus")
 
 
 def cycle_weeks(x, w, yy, h):
@@ -45,12 +49,12 @@ def cycle_weeks(x, w, yy, h):
 
 
 def build():
-    parts = []
     for i, (name, span) in enumerate(zip(ROWS, SPANS)):
-        parts.append(text(0, y(i) + 15, name, "z-name", "start"))
-        parts.append(text(0, y(i) + 33, span, "z-span", "start"))
+        ROW_PARTS[i].append(text(0, y(i) + 15, name, "z-name", "start"))
+        ROW_PARTS[i].append(text(0, y(i) + 33, span, "z-span", "start"))
 
     # Ära: 10 cycles
+    parts = ROW_PARTS[0]
     gap, cw = 6, (W - 9 * 6) / 10
     for c in range(10):
         parts += cycle_weeks(X0 + c * (cw + gap), cw, y(0), H)
@@ -60,6 +64,7 @@ def build():
     a = X0 + focus_c * (cw + gap)
     parts.append(zoom(0, a, a + cw))
 
+    parts = ROW_PARTS[1]
     # Zyklus: 26 weeks
     gap, ww = 3, (W - 25 * 3) / 26
     for wk in range(26):
@@ -74,15 +79,17 @@ def build():
     a = X0 + focus_w * (ww + gap)
     parts.append(zoom(1, a, a + ww))
 
+    parts = ROW_PARTS[2]
     # Feuer: 7 days
     gap, dw = 6, (W - 6 * 6) / 7
     for d, lab in enumerate(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]):
         x = X0 + d * (dw + gap)
         parts.append(rect(x, y(2), dw, H, "c-week" if d < 5 else "c-rest"))
-        parts.append(text(x + dw / 2, y(2) + 22, lab, "z-in"))
+        parts.append(text(x + dw / 2, y(2) + 22, lab, "z-in" if d < 5 else "z-in-rest"))
     a = X0 + 1 * (dw + gap)
     parts.append(zoom(2, a, a + dw))
 
+    parts = ROW_PARTS[3]
     # Tag: 07:00-19:00, Flammen 9-11 und 14-16
     hx = lambda h: X0 + (h - 7) / 12 * W
     parts.append(rect(X0, y(3), W, H, "c-rest"))
@@ -92,6 +99,7 @@ def build():
         parts.append(text(hx(h), y(3) + H + 18, f"{h}:00", "z-tick"))
     parts.append(zoom(3, hx(9), hx(11)))
 
+    parts = ROW_PARTS[4]
     # Flamme: 4 Funken à 25 min + 5 min Pause
     mx = lambda m: X0 + m / 120 * W
     for f in range(4):
@@ -99,6 +107,13 @@ def build():
         parts.append(rect(mx(f * 30 + 25), y(4), mx(5) - X0, H, "c-rest"))
         parts.append(text(mx(f * 30 + 12.5), y(4) + 22, f"Funke {f + 1}", "z-in"))
     parts.append(text(mx(120), y(4) + H + 18, "je 25 Minuten Arbeit, 5 Minuten Pause", "z-tick", "end"))
+
+    # rows and funnels alternate, so the load animation can zoom in top to bottom
+    groups = []
+    for i, row in enumerate(ROW_PARTS):
+        groups.append(f'<g class="row" style="--i:{i}">' + "".join(row) + "</g>")
+        if i < len(FUNNELS):
+            groups.append(f'<g class="fun" style="--i:{i}">' + FUNNELS[i] + "</g>")
 
     height = y(4) + H + 30
     return (
@@ -108,7 +123,7 @@ def build():
         'zwölf Wochen Feuersturm, eine Woche Aschezeit, noch einmal zwölf Wochen Feuersturm und eine Woche Aschezeit. '
         'Eine Woche ist ein 1-Wochen-Feuer mit fünf Arbeitstagen. Ein Tag enthält zwei Flammen zu je zwei Stunden. '
         'Eine Flamme besteht aus vier Funken zu je 25 Minuten mit fünf Minuten Pause.</desc>\n'
-        + "\n".join(parts) + "\n</svg>"
+        + "\n".join(groups) + "\n</svg>"
     )
 
 
