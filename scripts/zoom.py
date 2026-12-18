@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the zoom diagram (Ära down to Funke) and injects it into index.html.
+"""Generates the zoom diagram (Ära down to Scheit) and injects it into index.html.
 
 Usage: python3 scripts/zoom.py
 """
@@ -100,12 +100,12 @@ def build():
     parts.append(zoom(3, hx(9), hx(11)))
 
     parts = ROW_PARTS[4]
-    # Flamme: 4 Funken à 25 min + 5 min Pause
+    # Flamme: 4 Scheite à 25 min + 5 min Pause
     mx = lambda m: X0 + m / 120 * W
     for f in range(4):
         parts.append(rect(mx(f * 30), y(4), mx(25) - X0, H, "c-spark"))
         parts.append(rect(mx(f * 30 + 25), y(4), mx(5) - X0, H, "c-rest"))
-        parts.append(text(mx(f * 30 + 12.5), y(4) + 22, f"Funke {f + 1}", "z-in"))
+        parts.append(text(mx(f * 30 + 12.5), y(4) + 22, f"Scheit {f + 1}", "z-in"))
     parts.append(text(mx(120), y(4) + H + 18, "je 25 Minuten Arbeit, 5 Minuten Pause", "z-tick", "end"))
 
     # rows and funnels alternate, so the load animation can zoom in top to bottom
@@ -122,7 +122,7 @@ def build():
         '<desc id="zoom-d">Fünf Jahre Ära bestehen aus zehn Zyklen. Ein Zyklus hat 26 Wochen: '
         'zwölf Wochen Feuersturm, eine Woche Aschezeit, noch einmal zwölf Wochen Feuersturm und eine Woche Aschezeit. '
         'Eine Woche ist ein 1-Wochen-Feuer mit fünf Arbeitstagen. Ein Tag enthält zwei Flammen zu je zwei Stunden. '
-        'Eine Flamme besteht aus vier Funken zu je 25 Minuten mit fünf Minuten Pause.</desc>\n'
+        'Eine Flamme besteht aus vier Scheiten zu je 25 Minuten mit fünf Minuten Pause.</desc>\n'
         + "\n".join(groups) + "\n</svg>"
     )
 
