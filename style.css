@@ -195,20 +195,16 @@ main { padding-bottom: 4rem; }
   margin: 2rem 0;
 }
 
-table { width: 100%; border-collapse: collapse; font-size: 1.0625rem; }
-th { font-weight: 700; font-size: 0.95rem; text-align: left; color: var(--ink-2); padding-bottom: 0.5rem; }
-td { padding: 0.65rem 0.5rem 0.85rem 0; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; width: 3.5rem; }
-.metrics td:first-child {
-  /* bar: share of the target reached */
-  background:
-    linear-gradient(var(--storm), var(--storm)) no-repeat left bottom / calc(var(--r) * 100%) 4px,
-    linear-gradient(var(--line), var(--line)) no-repeat left bottom / 100% 4px;
-}
-.metrics td:first-child { padding-right: 1.5rem; }
-
-.score { display: flex; align-items: baseline; gap: 0.75rem; margin: 1.25rem 0 0; color: var(--ink-2); }
-.score-n { font-size: 3.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--storm); }
+/* Wochenseite */
+.page { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.6rem 1rem; margin: 0; font-size: 1.0625rem; }
+.page dt { font-weight: 700; color: var(--ink-2); font-size: 0.95rem; padding-top: 0.1rem; }
+.page dd { margin: 0; }
+.page ul { list-style: none; padding: 0; margin: 0; }
+.page li { margin-bottom: 0.2rem; }
+.page b { display: inline-block; width: 2rem; color: var(--storm); }
+.page dt:first-child + dd { font-weight: 700; font-size: 1.25rem; }
+.page-end { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.page-end dt:first-child + dd { font-weight: 400; font-size: 1.0625rem; }
 
 .tasks { list-style: none; padding-block: 0.5rem; }
 .tasks li {
@@ -338,6 +334,8 @@ footer p:first-child { color: var(--char-ink); font-weight: 700; }
   .top ul { margin-left: 0; }
   .level-body { grid-template-columns: 1fr; gap: 0.15rem; }
   .level-body dt { padding-top: 0.6rem; }
+  .page { grid-template-columns: 1fr; gap: 0.15rem; }
+  .page dt { padding-top: 0.6rem; }
   .skills { grid-template-columns: 1fr; }
   /* the diagram stays legible by scrolling sideways on phones */
   .zoom-wrap { overflow-x: auto; }

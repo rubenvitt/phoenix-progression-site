@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the zoom diagram (Ära down to Scheit) and injects it into index.html.
+"""Generates the zoom diagram (Ära down to Tag) and injects it into index.html.
 
 Usage: python3 scripts/zoom.py
 """
@@ -12,8 +12,8 @@ X0, X1 = 200, 990
 W = X1 - X0
 H = 34
 ROW_GAP = 104
-ROWS = ["Phönix-Ära", "Phönix-Zyklus", "1-Wochen-Feuer", "Ein Tag", "Flamme"]
-SPANS = ["5 Jahre", "6 Monate", "7 Tage", "12 Stunden", "2 Stunden"]
+ROWS = ["Phönix-Ära", "Flug", "Feuer", "Ein Tag"]
+SPANS = ["5 Jahre", "1 Jahr", "7 Tage", "12 Stunden"]
 
 
 def y(row):
@@ -39,12 +39,13 @@ def zoom(row, a, b):
     return rect(a, y(row), b - a, H, "focus")
 
 
-def cycle_weeks(x, w, yy, h):
-    """26 weeks: 12 fire, 1 ash, 12 fire, 1 ash."""
-    unit = w / 26
+def flight_weeks(x, w, yy, h):
+    """52 weeks: four times 12 weeks of storm and 1 week of ash."""
+    unit = w / 52
     out = []
-    for start, n, cls in [(0, 12, "c-storm"), (12, 1, "c-ash"), (13, 12, "c-storm"), (25, 1, "c-ash")]:
-        out.append(rect(x + start * unit, yy, n * unit, h, cls))
+    for s in range(4):
+        out.append(rect(x + s * 13 * unit, yy, 12 * unit, h, "c-storm"))
+        out.append(rect(x + (s * 13 + 12) * unit, yy, unit, h, "c-ash"))
     return out
 
 
@@ -53,60 +54,53 @@ def build():
         ROW_PARTS[i].append(text(0, y(i) + 15, name, "z-name", "start"))
         ROW_PARTS[i].append(text(0, y(i) + 33, span, "z-span", "start"))
 
-    # Ära: 10 cycles
+    # Ära: 5 Flüge
     parts = ROW_PARTS[0]
-    gap, cw = 6, (W - 9 * 6) / 10
-    for c in range(10):
-        parts += cycle_weeks(X0 + c * (cw + gap), cw, y(0), H)
-    for yr in range(5):
-        parts.append(text(X0 + (yr * 2 + 1) * (cw + gap) - gap / 2, y(0) + H + 18, f"Jahr {yr + 1}", "z-tick"))
-    focus_c = 3
-    a = X0 + focus_c * (cw + gap)
-    parts.append(zoom(0, a, a + cw))
+    gap, fw = 8, (W - 4 * 8) / 5
+    for f in range(5):
+        x = X0 + f * (fw + gap)
+        parts += flight_weeks(x, fw, y(0), H)
+        parts.append(text(x + fw / 2, y(0) + H + 18, f"Flug {f + 1}", "z-tick"))
+    a = X0 + 1 * (fw + gap)
+    parts.append(zoom(0, a, a + fw))
 
+    # Flug: 52 weeks, 4 storms with ash
     parts = ROW_PARTS[1]
-    # Zyklus: 26 weeks
-    gap, ww = 3, (W - 25 * 3) / 26
-    for wk in range(26):
-        cls = "c-ash" if wk in (12, 25) else "c-storm"
+    gap, ww = 2, (W - 51 * 2) / 52
+    for wk in range(52):
+        cls = "c-ash" if wk % 13 == 12 else "c-storm"
         parts.append(rect(X0 + wk * (ww + gap), y(1), ww, H, cls))
     mid = lambda a, b: X0 + (a * (ww + gap) + b * (ww + gap) - gap) / 2
-    parts.append(text(mid(0, 12), y(1) + H + 18, "Feuersturm, 12 Wochen", "z-tick"))
-    parts.append(text(mid(12, 13), y(1) + H + 18, "Asche", "z-tick"))
-    parts.append(text(mid(13, 25), y(1) + H + 18, "Feuersturm, 12 Wochen", "z-tick"))
-    parts.append(text(mid(25, 26), y(1) + H + 18, "Asche", "z-tick"))
-    focus_w = 3
+    for s in range(4):
+        parts.append(text(mid(s * 13, s * 13 + 12), y(1) + H + 18, f"Feuersturm {s + 1}", "z-tick"))
+    focus_w = 2
     a = X0 + focus_w * (ww + gap)
     parts.append(zoom(1, a, a + ww))
 
+    # Feuer: 7 days, with the moments of the Wochenseite
     parts = ROW_PARTS[2]
-    # Feuer: 7 days
     gap, dw = 6, (W - 6 * 6) / 7
     for d, lab in enumerate(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]):
         x = X0 + d * (dw + gap)
         parts.append(rect(x, y(2), dw, H, "c-week" if d < 5 else "c-rest"))
         parts.append(text(x + dw / 2, y(2) + 22, lab, "z-in" if d < 5 else "z-in-rest"))
+    dx = lambda d: X0 + d * (dw + gap) + dw / 2
+    parts.append(text(dx(0), y(2) + H + 18, "Wochenseite", "z-tick"))
+    parts.append(text(dx(2), y(2) + H + 18, "Stimmt der Fokus?", "z-tick"))
+    parts.append(text((dx(5) + dx(6)) / 2, y(2) + H + 18, "Beleg und Entscheidung", "z-tick"))
     a = X0 + 1 * (dw + gap)
     parts.append(zoom(2, a, a + dw))
 
+    # Tag: 07:00-19:00, Morgenblick at 7:30, one Flamme on demand
     parts = ROW_PARTS[3]
-    # Tag: 07:00-19:00, Flammen 9-11 und 14-16
-    hx = lambda h: X0 + (h - 7) / 12 * W
+    hx = lambda h: X0 + h / 12 * W - 7 / 12 * W
     parts.append(rect(X0, y(3), W, H, "c-rest"))
-    for s in (9, 14):
-        parts.append(rect(hx(s), y(3), hx(s + 2) - hx(s), H, "c-flame"))
+    parts.append(rect(hx(7.5), y(3), 6, H, "c-spark"))
+    parts.append(text(hx(7.5) + 12, y(3) + 22, "Morgenblick, 2 Minuten", "z-in-rest", "start"))
+    parts.append(rect(hx(11), y(3), hx(13) - hx(11), H, "c-flame"))
+    parts.append(text((hx(11) + hx(13)) / 2, y(3) + 22, "Flamme, auf Abruf", "z-in"))
     for h in range(8, 19, 2):
         parts.append(text(hx(h), y(3) + H + 18, f"{h}:00", "z-tick"))
-    parts.append(zoom(3, hx(9), hx(11)))
-
-    parts = ROW_PARTS[4]
-    # Flamme: 4 Scheite à 25 min + 5 min Pause
-    mx = lambda m: X0 + m / 120 * W
-    for f in range(4):
-        parts.append(rect(mx(f * 30), y(4), mx(25) - X0, H, "c-spark"))
-        parts.append(rect(mx(f * 30 + 25), y(4), mx(5) - X0, H, "c-rest"))
-        parts.append(text(mx(f * 30 + 12.5), y(4) + 22, f"Scheit {f + 1}", "z-in"))
-    parts.append(text(mx(120), y(4) + H + 18, "je 25 Minuten Arbeit, 5 Minuten Pause", "z-tick", "end"))
 
     # rows and funnels alternate, so the load animation can zoom in top to bottom
     groups = []
@@ -115,14 +109,14 @@ def build():
         if i < len(FUNNELS):
             groups.append(f'<g class="fun" style="--i:{i}">' + FUNNELS[i] + "</g>")
 
-    height = y(4) + H + 30
+    height = y(3) + H + 30
     return (
         f'<svg class="zoom" viewBox="0 0 1000 {height}" role="img" aria-labelledby="zoom-t zoom-d">\n'
-        '<title id="zoom-t">Die Zeitebenen der Phönix-Progression, ineinander gezoomt</title>\n'
-        '<desc id="zoom-d">Fünf Jahre Ära bestehen aus zehn Zyklen. Ein Zyklus hat 26 Wochen: '
-        'zwölf Wochen Feuersturm, eine Woche Aschezeit, noch einmal zwölf Wochen Feuersturm und eine Woche Aschezeit. '
-        'Eine Woche ist ein 1-Wochen-Feuer mit fünf Arbeitstagen. Ein Tag enthält zwei Flammen zu je zwei Stunden. '
-        'Eine Flamme besteht aus vier Scheiten zu je 25 Minuten mit fünf Minuten Pause.</desc>\n'
+        '<title id="zoom-t">Die Ebenen der Phönix-Progression, ineinander gezoomt</title>\n'
+        '<desc id="zoom-d">Fünf Jahre Ära bestehen aus fünf Flügen. Ein Flug ist ein Jahr mit vier Feuerstürmen '
+        'zu je zwölf Wochen, auf jeden folgt eine Woche Aschezeit. Eine Woche ist ein Feuer: montags entsteht die Wochenseite, '
+        'mittwochs kommt die Frage, ob der Fokus noch stimmt, am Wochenende folgen Beleg und Entscheidung. '
+        'Ein Tag beginnt mit einem Morgenblick von zwei Minuten, eine Flamme gibt es nur bei Bedarf.</desc>\n'
         + "\n".join(groups) + "\n</svg>"
     )
 
